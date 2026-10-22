@@ -18,6 +18,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -35,12 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -54,8 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -84,6 +85,7 @@ import com.gabedev.mangako.data.local.saveNotificationPermissionRequested
 import com.gabedev.mangako.data.model.Manga
 import com.gabedev.mangako.data.repository.LibraryRepository
 import com.gabedev.mangako.data.repository.MangaDexRepository
+import com.gabedev.mangako.data.repository.ShoppingRepository
 import com.gabedev.mangako.ui.components.AppNavigationBar
 import com.gabedev.mangako.ui.components.AppNavigationRail
 import com.gabedev.mangako.ui.components.FloatingNavigationBarHeight
@@ -97,6 +99,9 @@ import com.gabedev.mangako.ui.theme.MangaKōTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import android.content.Intent
+import com.gabedev.mangako.updates.AppUpdateNotifications
+import com.gabedev.mangako.updates.AppUpdatePromptHost
 
 class MainActivity : AppCompatActivity() {
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -108,6 +113,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as MangaKoApplication
+        if (intent?.action == AppUpdateNotifications.REVIEW_ACTION) app.updateManager.reviewAvailable()
 
         enableEdgeToEdge()
         // Keep the launch screen until the first frame can use the saved appearance.
@@ -147,8 +153,17 @@ class MainActivity : AppCompatActivity() {
                         startupSyncRefreshVersion = startupSyncRefreshVersion,
                         onReady = { startStartupWork(app) },
                     )
+                    if (app.enableStartupWork) AppUpdatePromptHost(app.updateManager)
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == AppUpdateNotifications.REVIEW_ACTION) {
+            (application as MangaKoApplication).updateManager.reviewAvailable()
         }
     }
 
@@ -272,6 +287,7 @@ private fun BackupStartupGate(
                 navController = rememberNavController(),
                 mangaRepository = app.appContainer.mangaRepository,
                 localRepository = app.appContainer.localRepository,
+                shoppingRepository = app.appContainer.shoppingRepository,
                 backupManager = backupManager,
                 startupSyncRefreshVersion = startupSyncRefreshVersion,
                 modifier = Modifier,
@@ -321,6 +337,7 @@ fun MainAppNavHost(
     navController: NavHostController,
     mangaRepository: MangaDexRepository,
     localRepository: LibraryRepository,
+    shoppingRepository: ShoppingRepository,
     backupManager: BackupManager,
     startupSyncRefreshVersion: Int,
     modifier: Modifier
@@ -392,23 +409,6 @@ fun MainAppNavHost(
                 return@Scaffold
             }
 
-            val isSettings = currentRoute == Screen.Settings.route
-            if (isSettings) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(Screen.Settings.titleRes)
-                        )
-                    },
-                    navigationIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = stringResource(R.string.nav_settings)
-                            )
-                    },
-                )
-            }
-
             val isExplore = currentRoute == Screen.Explore.route
             if (!isExplore) {
                 return@Scaffold
@@ -459,6 +459,7 @@ fun MainAppNavHost(
                 )
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
+              Box(Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = Screen.UserCollection.route,
@@ -644,9 +645,30 @@ fun MainAppNavHost(
                         manga = Json.decodeFromString<Manga>(mangaJson),
                         apiRepository = mangaRepository,
                         localRepository = localRepository,
+                        shoppingRepository = shoppingRepository,
                         backStackEntry = backStackEntry
                     )
                 }
+            }
+
+            if (
+                navigationBarStyle == NavigationBarStyle.FLOATING && !useWideLayout &&
+                currentRoute != Screen.MangaDetail.route
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(144.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.35f to Color.Black.copy(alpha = 0.1f),
+                                0.6f to Color.Black.copy(alpha = 0.4f),
+                                1f to Color.Black.copy(alpha = 0.9f),
+                            ),
+                        ),
+                )
             }
 
             if (
@@ -685,6 +707,7 @@ fun MainAppNavHost(
                     }
                 }
             }
+              }
             }
         }
     }

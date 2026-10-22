@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">App updates</string>
+    <string name="updates_description">Check GitHub releases and keep MangaKō up to date.</string>
+    <string name="updates_automatic">Automatic update checks</string>
+    <string name="updates_automatic_on">Check in the background; always ask before downloading.</string>
+    <string name="updates_automatic_off">Paused. You can still check manually.</string>
+    <string name="updates_interval">Check interval</string>
+    <string name="updates_interval_daily">Daily</string>
+    <string name="updates_interval_weekly">Weekly</string>
+    <string name="updates_interval_fortnightly">Every two weeks</string>
+    <string name="updates_interval_monthly">Monthly (30 days)</string>
+    <string name="updates_installed_version">Installed version: %1$s</string>
+    <string name="updates_last_checked">Last successful check: %1$s</string>
+    <string name="updates_never">Not checked yet</string>
+    <string name="updates_available">Update available: %1$s</string>
+    <string name="updates_up_to_date">Up to date. Latest release: %1$s</string>
+    <string name="updates_check_now">Check now</string>
+    <string name="updates_checking">Checking GitHub…</string>
+    <string name="updates_changelog">Read latest changelog</string>
+    <string name="updates_no_changelog">This release has no release notes.</string>
+    <string name="updates_prompt_description">Would you like to download and install this update? Your collection and preferences will be preserved.</string>
+    <string name="updates_download_install">Download and install</string>
+    <string name="updates_downloading">Downloading update…</string>
+    <string name="updates_ready">Ready to install: %1$s</string>
+    <string name="updates_ready_description">Tap to complete installation in Android.</string>
+    <string name="updates_cancel_download">Cancel download</string>
+    <string name="updates_later">Not now</string>
+    <string name="updates_close">Close</string>
+    <string name="updates_notification_review">Tap to review the release and choose whether to install it.</string>
+    <string name="updates_android_confirmation">Android will ask you to confirm installation and may request permission to install apps from this source.</string>
+    <string name="updates_debug_build">GitHub APKs update signed release installations. A debug build cannot update itself with a release APK.</string>
+    <string name="updates_error_network">Could not check GitHub. Check your connection and try again.</string>
+    <string name="updates_error_rate_limit">GitHub is limiting requests. Please try again later.</string>
+    <string name="updates_error_release">The release does not contain a valid MangaKō APK.</string>
+    <string name="updates_error_apk">The downloaded APK failed verification. Please download it again.</string>
+    <string name="updates_error_incompatible">This APK cannot update this installation: its package, version or signature does not match. Debug builds need a separate release installation.</string>
+    <string name="updates_error_permission">Allow MangaKō to install apps from this source, then try installing again in App updates.</string>
+    <string name="updates_error_installation">Could not open the Android installer. Try again in App updates.</string>
+    <string name="updates_error_download">Could not download the update. Please try again.</string>
+</resources>

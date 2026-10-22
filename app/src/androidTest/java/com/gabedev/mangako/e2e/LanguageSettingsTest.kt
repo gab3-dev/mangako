@@ -68,15 +68,18 @@ class LanguageSettingsTest {
             composeRule.onAllNodesWithTag(TestTags.SettingsNavigation).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag(TestTags.SettingsNavigation).performClick()
+        composeRule.onNodeWithTag("settings-category-covers").performScrollTo().performClick()
         composeRule.onNodeWithTag("cover-language-picker").performScrollTo().performClick()
         composeRule.onNodeWithTag("cover-language-fr").performScrollTo().performClick()
         composeRule.waitUntil(5_000) {
             runBlocking { context.getCoverLanguage().first() == CoverLanguage.FRENCH }
         }
         assertEquals("en", context.appTextLocale().language)
+        openCategory("language")
         composeRule.onNodeWithTag("app-language-ja").performScrollTo().performClick()
         waitForLanguage("ja")
         assertEquals(CoverLanguage.FRENCH, runBlocking { context.getCoverLanguage().first() })
+        openCategory("covers")
         composeRule.activityRule.scenario.recreate()
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithTag("cover-language-picker").fetchSemanticsNodes().isNotEmpty()
@@ -93,6 +96,7 @@ class LanguageSettingsTest {
             composeRule.onAllNodesWithTag(TestTags.SettingsNavigation).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag(TestTags.SettingsNavigation).performClick()
+        composeRule.onNodeWithTag("settings-category-language").performScrollTo().performClick()
         composeRule.onNodeWithTag("app-language-pt-BR").performScrollTo().performClick()
         waitForLanguage("pt-BR")
         composeRule.waitUntil(5_000) {
@@ -132,5 +136,12 @@ class LanguageSettingsTest {
         }
         composeRule.onNodeWithTag("app-language-system").assertIsSelected()
         assertEquals(LocaleManagerCompat.getSystemLocales(context)[0], context.appTextLocale())
+    }
+
+    private fun openCategory(name: String) {
+        if (composeRule.onAllNodesWithTag("settings-back").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("settings-back").performClick()
+        }
+        composeRule.onNodeWithTag("settings-category-$name").performScrollTo().performClick()
     }
 }

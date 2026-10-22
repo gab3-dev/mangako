@@ -86,7 +86,8 @@ class LibraryRepositoryImpl(
             coverUrl = manga.coverUrl,
             description = manga.description,
             status = manga.status,
-            volumeCount = manga.volumeCount,
+            // Zero also represents unavailable catalog metadata; retain a known total in that case.
+            volumeCount = manga.volumeCount.takeIf { it > 0 } ?: existingManga.volumeCount,
         )
         if (updatedManga != null)
             db.mangaDao().updateManga(updatedManga)

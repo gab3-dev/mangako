@@ -345,6 +345,16 @@ class MangaKoRepositoryImplTest {
     }
 
     @Test
+    fun `enrichment recovers missing count without replacing search metadata`() = runTest {
+        val manga = Manga("mangadex-manga", "Frieren", coverUrl = "cover", description = "description")
+        coEvery { api.getManga(manga.id, false) } returns mangaDto().copy(latestVolumeNumber = "15")
+
+        val enriched = repository.enrichManga(manga)
+
+        assertEquals(manga.copy(volumeCount = 15), enriched)
+    }
+
+    @Test
     fun `cover filename author and volume fallbacks use available data`() = runTest {
         val manga = Manga("manga", "Manga", coverUrl = "cover", description = "description")
         coEvery { api.getManga("manga") } returns mangaDto().copy(

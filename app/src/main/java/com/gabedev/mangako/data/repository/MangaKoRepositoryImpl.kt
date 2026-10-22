@@ -28,7 +28,12 @@ class MangaKoRepositoryImpl(
         ).map { it.toManga() }
     }
 
-    override suspend fun enrichManga(manga: Manga): Manga = manga
+    override suspend fun enrichManga(manga: Manga): Manga {
+        if (manga.volumeCount > 0) return manga
+        // Search may have fallen back to MangaDex before switching back to this repository.
+        val latestVolumeCount = getManga(manga.id).volumeCount
+        return if (latestVolumeCount > 0) manga.copy(volumeCount = latestVolumeCount) else manga
+    }
 
     override suspend fun getManga(id: String, refresh: Boolean): Manga {
         return api.getManga(id, refresh, coverLanguageProvider().apiLocale).toManga()

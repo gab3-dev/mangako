@@ -11,10 +11,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import com.gabedev.mangako.updates.AppUpdateManager
+import com.gabedev.mangako.updates.AppUpdateScheduler
 
 open class MangaKoApplication : Application() {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     open val enableStartupWork = true
+    val updateManager by lazy { AppUpdateManager(this) }
     lateinit var appContainer: AppContainer
         private set
 
@@ -30,6 +33,8 @@ open class MangaKoApplication : Application() {
                 this@MangaKoApplication,
                 getBackupPreferences().first().frequency,
             )
+            AppUpdateScheduler.configure(this@MangaKoApplication, updateManager.preferences.first())
+            AppUpdateScheduler.checkIfDue(this@MangaKoApplication)
         }
     }
 

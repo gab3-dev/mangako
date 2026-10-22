@@ -170,6 +170,7 @@ kover {
                     "com.gabedev.mangako.core.FileLogger",
                     "com.gabedev.mangako.ui.screens.collection.MangaCollectionKt*",
                     "com.gabedev.mangako.ui.screens.detail.MangaDetailKt*",
+                    "com.gabedev.mangako.ui.screens.detail.ShoppingOffersSheetKt*",
                     "com.gabedev.mangako.ui.screens.search_list.MangaSearchListKt*",
                     "com.gabedev.mangako.ui.screens.backup.BackupOnboardingScreenKt*",
                     "com.gabedev.mangako.ui.screens.settings.*",
@@ -206,6 +207,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.androidx.core.testing)
+    testImplementation(libs.mockwebserver)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.work.testing)

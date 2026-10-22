@@ -1,6 +1,7 @@
 package com.gabedev.mangako.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -83,26 +84,31 @@ fun MangaListItem(
                     )
                 }
             }
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 20.dp)
                     .height(IntrinsicSize.Min)
                     .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = title,
                     modifier = Modifier.padding(vertical = 4.dp),
                     style = MaterialTheme.typography.bodyLarge
                 )
-                if (selected) {
-                    Icon(
-                        imageVector = Icons.Default.CheckBox,
-                        contentDescription = stringResource(R.string.cd_selected_icon),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    if (selected) {
+                        Icon(
+                            imageVector = Icons.Default.CheckBox,
+                            contentDescription = stringResource(R.string.cd_selected_icon),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }

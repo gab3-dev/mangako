@@ -89,6 +89,19 @@ class LibraryRepositoryImplTest {
     // --- getManga tests ---
 
     @Test
+    fun `updateManga preserves known volume total when catalog count is unavailable`() = runTest {
+        val existing = createManga(isOnLibrary = true).copy(volumeCount = 43)
+        coEvery { mangaDao.getMangaById(existing.id) } returns existing
+        coEvery { mangaDao.updateManga(any()) } returns 1
+
+        val updated = repository.updateManga(existing.copy(volumeCount = 0))
+
+        assertEquals(43, updated?.volumeCount)
+        assertTrue(updated!!.isOnUserLibrary)
+        coVerify { mangaDao.updateManga(match { it.volumeCount == 43 }) }
+    }
+
+    @Test
     fun `getManga returns manga for valid id`() = runTest {
         val manga = createManga()
         coEvery { mangaDao.getMangaById("manga-1") } returns manga

@@ -15,6 +15,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 class MangaDetailViewModel(
@@ -23,6 +25,8 @@ class MangaDetailViewModel(
     private var manga: Manga,
     autoLoad: Boolean = true
 ) : ViewModel() {
+    private val _mangaMoments = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val mangaMoments = _mangaMoments.asSharedFlow()
     val mangaState = MutableStateFlow(manga)
     private val idManga = mangaState.value.id
     private val _addResult = MutableStateFlow<Result<Unit>?>(null)
@@ -77,6 +81,7 @@ class MangaDetailViewModel(
             localRepository.updateVolumeList(
                 updatedVolumes.filter { selectedIds.value.contains(it.id) }
             )
+            if (isOwned && selectedIds.value.isNotEmpty()) _mangaMoments.tryEmit(Unit)
             // Update the volume list in the current state
             volumeList.value = updatedVolumes
             // Clear selection
@@ -131,6 +136,7 @@ class MangaDetailViewModel(
                 _addResult.value = Result.success(Unit)
                 this@MangaDetailViewModel.manga = tmpManga
                 isMangaInLibrary.value = true
+                _mangaMoments.tryEmit(Unit)
             } catch (e: Exception) {
                 _addResult.value = Result.failure(e)
                 localRepository.log(e)
@@ -143,6 +149,7 @@ class MangaDetailViewModel(
             try {
                 val updatedVolume = volume.copy(owned = volume.owned.not())
                 localRepository.updateVolume(updatedVolume)
+                if (updatedVolume.owned) _mangaMoments.tryEmit(Unit)
                 // Update the volume list in the current state
                 val updatedList = volumeList.value.toMutableList()
                 val index = updatedList.indexOfFirst { it.id == volume.id }
@@ -243,7 +250,12 @@ class MangaDetailViewModel(
                     localRepository.updateManga(updated)?.let { mangaState.value = it }
                 }
                 if (loadCached) {
-                    volumeList.value = localRepository.getMangaWithVolume(idManga)?.volumes.orEmpty()
+                    val cached = localRepository.getMangaWithVolume(idManga)
+                    volumeList.value = cached?.volumes.orEmpty()
+                    cached?.manga?.volumeCount?.takeIf { it > mangaState.value.volumeCount }?.let { count ->
+                        mangaState.value = mangaState.value.copy(volumeCount = count)
+                    }
+                    reconcileVolumeCount()
                 }
                 if (nextVolumeOffset.value >= 10_000) {
                     paginationPaused.value = true
@@ -268,6 +280,7 @@ class MangaDetailViewModel(
                     ?: deduplicateVolumes(volumeList.value + page)
                 currentCoroutineContext().ensureActive()
                 volumeList.value = stored
+                reconcileVolumeCount()
                 pagesWithoutProgress = if (stored.associateBy { it.id } == before) pagesWithoutProgress + 1 else 0
                 // Remote rows consumed, not the number of distinct volumes kept locally.
                 nextVolumeOffset.value += page.size
@@ -285,6 +298,26 @@ class MangaDetailViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun reconcileVolumeCount() {
+        val current = mangaState.value
+        val language = activeCoverLanguage
+            ?: current.coverLanguage?.let(CoverLanguage::fromStored)
+            ?: CoverLanguage.JAPANESE
+        val latestKnownVolume = language.filterVolumes(volumeList.value, current.originalLanguage)
+            .asSequence()
+            .filterNot { it.isSpecialEdition }
+            .mapNotNull { it.volume }
+            .filter { it.isFinite() && it > 0f && it % 1f == 0f }
+            .maxOrNull()?.toInt() ?: return
+        // A partially loaded page is a lower bound, never evidence to reduce the catalog total.
+        if (latestKnownVolume <= current.volumeCount) return
+        val updated = current.copy(volumeCount = latestKnownVolume)
+        localRepository.updateManga(updated)
+        currentCoroutineContext().ensureActive()
+        manga = updated
+        mangaState.value = updated
     }
 
     fun clearAddResult() {

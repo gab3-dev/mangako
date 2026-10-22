@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">アプリの更新</string>
+    <string name="updates_description">GitHubのリリースを確認してMangaKōを最新に保ちます。</string>
+    <string name="updates_automatic">更新を自動確認</string>
+    <string name="updates_automatic_on">バックグラウンドで確認し、ダウンロード前に必ず尋ねます。</string>
+    <string name="updates_automatic_off">一時停止中です。手動確認は引き続き利用できます。</string>
+    <string name="updates_interval">確認間隔</string>
+    <string name="updates_interval_daily">毎日</string>
+    <string name="updates_interval_weekly">毎週</string>
+    <string name="updates_interval_fortnightly">2週間ごと</string>
+    <string name="updates_interval_monthly">毎月（30日）</string>
+    <string name="updates_installed_version">インストール済み：%1$s</string>
+    <string name="updates_last_checked">前回の確認成功：%1$s</string>
+    <string name="updates_never">まだ確認していません</string>
+    <string name="updates_available">更新があります：%1$s</string>
+    <string name="updates_up_to_date">最新です。最新リリース：%1$s</string>
+    <string name="updates_check_now">今すぐ確認</string>
+    <string name="updates_checking">GitHubを確認中…</string>
+    <string name="updates_changelog">最新の変更履歴を読む</string>
+    <string name="updates_no_changelog">このリリースには変更履歴がありません。</string>
+    <string name="updates_prompt_description">更新をダウンロードしてインストールしますか？コレクションと設定は保持されます。</string>
+    <string name="updates_download_install">ダウンロードしてインストール</string>
+    <string name="updates_downloading">更新をダウンロード中…</string>
+    <string name="updates_ready">インストールの準備完了：%1$s</string>
+    <string name="updates_ready_description">タップしてAndroidでインストールを完了してください。</string>
+    <string name="updates_cancel_download">ダウンロードを中止</string>
+    <string name="updates_later">後で</string>
+    <string name="updates_close">閉じる</string>
+    <string name="updates_notification_review">タップして変更内容を読み、インストールするか選んでください。</string>
+    <string name="updates_android_confirmation">Androidでインストールの確認が必要です。この提供元からのアプリのインストール許可を求められる場合があります。</string>
+    <string name="updates_debug_build">GitHubのAPKは署名済みリリース版の更新用です。デバッグ版をリリースAPKで更新することはできません。</string>
+    <string name="updates_error_network">GitHubを確認できません。接続を確認して再試行してください。</string>
+    <string name="updates_error_rate_limit">GitHubのリクエスト制限に達しました。後でもう一度お試しください。</string>
+    <string name="updates_error_release">リリースに有効なMangaKō APKがありません。</string>
+    <string name="updates_error_apk">ダウンロードしたAPKを検証できませんでした。もう一度ダウンロードしてください。</string>
+    <string name="updates_error_incompatible">パッケージ、バージョン、署名が一致しないため更新できません。デバッグ版とは別にリリース版をインストールしてください。</string>
+    <string name="updates_error_permission">この提供元からのインストールを許可し、アプリの更新から再試行してください。</string>
+    <string name="updates_error_installation">Androidのインストーラーを開けません。アプリの更新から再試行してください。</string>
+    <string name="updates_error_download">更新をダウンロードできません。再試行してください。</string>
+</resources>

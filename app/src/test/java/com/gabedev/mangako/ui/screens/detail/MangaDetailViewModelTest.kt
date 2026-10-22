@@ -1,6 +1,7 @@
 package com.gabedev.mangako.ui.screens.detail
 
 import com.gabedev.mangako.data.model.Manga
+import com.gabedev.mangako.data.model.MangaWithVolume
 import com.gabedev.mangako.data.local.CoverLanguage
 import com.gabedev.mangako.data.model.Volume
 import com.gabedev.mangako.data.repository.LibraryRepository
@@ -11,9 +12,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -260,6 +264,20 @@ class MangaDetailViewModelTest {
         assertTrue(updated!!.owned)
     }
 
+    @Test
+    fun `marking a volume owned emits a manga moment event`() = runTest {
+        val volume = createVolume("v1", owned = false)
+        val vm = createViewModel(autoLoad = false)
+        vm.volumeList.value = listOf(volume)
+        val moment = async(start = CoroutineStart.UNDISPATCHED) { vm.mangaMoments.first() }
+
+        vm.toggleVolumeOwned(volume)
+        advanceUntilIdle()
+
+        moment.await()
+        assertTrue(vm.volumeList.value.single().owned)
+    }
+
     // --- markSelectedListAsOwned tests ---
 
     @Test
@@ -309,6 +327,47 @@ class MangaDetailViewModelTest {
     }
 
     // --- init behavior tests ---
+
+    @Test
+    fun `detail restores a known cached total when navigation count is zero`() = runTest {
+        val manga = createManga()
+        val vm = createViewModel(manga)
+        coEvery { localRepository.getMangaWithVolume(manga.id) } returns
+            MangaWithVolume(manga.copy(volumeCount = 43), emptyList())
+
+        advanceUntilIdle()
+
+        assertEquals(43, vm.mangaState.value.volumeCount)
+    }
+
+    @Test
+    fun `detail recovers zero count from regular volumes and persists it`() = runTest {
+        val manga = createManga().copy(originalLanguage = "ja")
+        val vm = createViewModel(manga)
+        val volumes = listOf(
+            createVolume("ja-15", volumeNumber = 15f),
+            createVolume("en-99", volumeNumber = 99f, locale = "en"),
+            createVolume("special", volumeNumber = 100f).copy(isSpecialEdition = true),
+        )
+        coEvery { localRepository.getMangaWithVolume(manga.id) } returns MangaWithVolume(manga, volumes)
+
+        advanceUntilIdle()
+
+        assertEquals(15, vm.mangaState.value.volumeCount)
+        coVerify { localRepository.updateManga(match { it.volumeCount == 15 }) }
+    }
+
+    @Test
+    fun `partial volume page never lowers known catalog total`() = runTest {
+        val manga = createManga().copy(volumeCount = 43)
+        val vm = createViewModel(manga)
+        coEvery { apiRepository.getCoverListByManga(any(), any(), any()) } returns
+            listOf(createVolume("first-page", volumeNumber = 10f))
+
+        advanceUntilIdle()
+
+        assertEquals(43, vm.mangaState.value.volumeCount)
+    }
 
     @Test
     fun `init inserts manga if not in local database`() = runTest {

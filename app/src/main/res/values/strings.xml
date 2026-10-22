@@ -1,4 +1,23 @@
 <resources>
+    <string name="shopping_expand_offers">Show more offers (%1$d)</string>
+    <string name="shopping_collapse_offers">Show fewer offers</string>
+    <string name="shopping_select_volumes">Buy</string>
+    <string name="shopping_cancel_selection">Cancel</string>
+    <string name="shopping_selection_hint">Select the volumes you want to buy, then tap the cart to find offers.</string>
+    <string name="shopping_cart_count">Find offers (%1$d)</string>
+    <string name="shopping_selection_count">Selected volumes: %1$d</string>
+    <string name="shopping_error_auth">This build cannot authenticate with the MangaKō API. Its read token must be updated.</string>
+    <string name="shopping_error_configuration">Shopping is unavailable on the configured server.</string>
+    <string name="shopping_error_rate_limit">Too many requests. Wait a moment before trying again.</string>
+    <string name="shopping_error_timeout">The offer search took too long. Please try again.</string>
+    <string name="shopping_error_provider">Mercado Livre is temporarily unavailable. Please try again later.</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_clear_search">Clear search</string>
+    <string name="settings_no_results">No settings categories found.</string>
+    <string name="settings_personalization">Personalization</string>
+    <string name="settings_data_services">Collection and services</string>
+    <string name="settings_about">About MangaKō</string>
+    <string name="settings_credits_summary">People, sources and open-source libraries behind the app.</string>
     <string name="cover_language_title">Volume cover language</string>
     <string name="cover_language_description">Select the language of regular volume editions, independently of the app language. Special editions in all languages remain available through the special editions filter. Japanese is the default, falling back to the original language when unavailable.</string>
     <string name="cover_language_original">Original language</string>
@@ -28,6 +47,18 @@
     <string name="button_retry_volumes">Try again</string>
     <string name="search_load_error">Could not load manga. Check your connection and try again.</string>
     <string name="button_retry_search">Try again</string>
+    <string name="shopping_search_prices">Search prices</string>
+    <string name="shopping_offers_title">Offers for %1$s</string>
+    <string name="shopping_provider_mercadolivre">Mercado Livre</string>
+    <string name="shopping_search_loading">Searching offers…</string>
+    <string name="shopping_search_error">Could not load offers. Check your connection and try again.</string>
+    <string name="shopping_retry">Try again</string>
+    <string name="shopping_no_offers">No offers found for this volume.</string>
+    <string name="shopping_broad_search">Broad search by series title; confirm the volume and edition in the listing.</string>
+    <string name="shopping_fetched_at">Prices checked: %1$s</string>
+    <string name="shopping_seller">Seller: %1$s</string>
+    <string name="shopping_discount">%1$d%% off</string>
+    <string name="shopping_buy">Buy at Mercado Livre</string>
     <string name="manga_title_unavailable">Title unavailable</string>
     <string name="manga_description_unavailable">No description available</string>
     <string name="app_name" translatable="false">MangaKō</string>

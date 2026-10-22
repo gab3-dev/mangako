@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import com.gabedev.mangako.data.remote.api.MangaKoAPI
 import com.gabedev.mangako.data.repository.LibraryRepositoryImpl
 import com.gabedev.mangako.data.repository.MangaKoRepositoryImpl
+import com.gabedev.mangako.data.repository.MangaKoShoppingRepositoryImpl
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -17,15 +18,17 @@ import okhttp3.mockwebserver.RecordedRequest
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentLinkedQueue
 
 class E2ETestApplication : MangaKoApplication() {
     override val enableStartupWork = false
     private lateinit var server: MockWebServer
     private lateinit var database: LocalDatabase
+    val shoppingVolumeQueries = ConcurrentLinkedQueue<String>()
 
     override fun createAppContainer(): AppContainer {
         server = MockWebServer().apply {
-            dispatcher = FixtureDispatcher()
+            dispatcher = FixtureDispatcher(shoppingVolumeQueries)
             start(InetAddress.getLoopbackAddress(), 0)
         }
         database = Room.inMemoryDatabaseBuilder(this, LocalDatabase::class.java)
@@ -47,6 +50,7 @@ class E2ETestApplication : MangaKoApplication() {
                 localeProvider = this::appTextLocale,
             ),
             localRepository = LibraryRepositoryImpl(database, logger),
+            shoppingRepository = MangaKoShoppingRepositoryImpl(api),
         )
     }
 
@@ -56,12 +60,16 @@ class E2ETestApplication : MangaKoApplication() {
     }
 }
 
-private class FixtureDispatcher : Dispatcher() {
+private class FixtureDispatcher(private val shoppingVolumeQueries: ConcurrentLinkedQueue<String>) : Dispatcher() {
     override fun dispatch(request: RecordedRequest): MockResponse {
         return when (request.requestUrl?.encodedPath) {
             "/mangas" -> json(mangaListJson)
             "/mangas/manga-1" -> json(mangaJson)
             "/mangas/manga-1/volumes" -> json(volumesJson)
+            "/shopping/mercado-livre/offers" -> {
+                shoppingVolumeQueries.add(request.requestUrl?.queryParameter("volume").orEmpty())
+                json(shoppingOffersJson)
+            }
             else -> MockResponse().setResponseCode(404)
         }
     }
@@ -85,5 +93,16 @@ private class FixtureDispatcher : Dispatcher() {
             {"id":"volume-1","mangadexCoverId":"volume-1","sourceUrl":"http://example.invalid/volume-1.jpg","volume":"1","locale":"ja","isSpecialEdition":false,"sourceCreatedAt":null,"sourceUpdatedAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"},
             {"id":"volume-2","mangadexCoverId":"volume-2","sourceUrl":"http://example.invalid/volume-2.jpg","volume":"2","locale":"ja","isSpecialEdition":false,"sourceCreatedAt":null,"sourceUpdatedAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}
         ]"""
+        const val shoppingOffersJson = """{
+            "query":"One Piece mangá volume 1",
+            "fetchedAt":"2026-09-29T12:00:00Z",
+            "volumeSpecific":true,
+            "offers":[{
+                "id":"MLB123","title":"One Piece Volume 1","price":29.9,
+                "originalPrice":39.9,"discountPercent":25,"currencyId":"BRL",
+                "permalink":"https://produto.mercadolivre.com.br/MLB-123",
+                "thumbnail":null,"sellerName":"Livraria Teste","condition":"new"
+            }]
+        }"""
     }
 }
