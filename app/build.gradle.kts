@@ -96,8 +96,8 @@ android {
         applicationId = "com.gabedev.mangako"
         minSdk = 25
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.1.8"
+        versionCode = 15
+        versionName = "0.1.9"
 
         testInstrumentationRunner = "com.gabedev.mangako.MangaKoE2ETestRunner"
         buildConfigField(
@@ -170,7 +170,6 @@ kover {
                     "com.gabedev.mangako.core.FileLogger",
                     "com.gabedev.mangako.ui.screens.collection.MangaCollectionKt*",
                     "com.gabedev.mangako.ui.screens.detail.MangaDetailKt*",
-                    "com.gabedev.mangako.ui.screens.detail.ShoppingOffersSheetKt*",
                     "com.gabedev.mangako.ui.screens.search_list.MangaSearchListKt*",
                     "com.gabedev.mangako.ui.screens.backup.BackupOnboardingScreenKt*",
                     "com.gabedev.mangako.ui.screens.settings.*",
