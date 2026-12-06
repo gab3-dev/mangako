@@ -1,16 +1,4 @@
 <resources>
-    <string name="shopping_expand_offers">ほかの出品を表示（%1$d）</string>
-    <string name="shopping_collapse_offers">出品を折りたたむ</string>
-    <string name="shopping_select_volumes">購入</string>
-    <string name="shopping_cancel_selection">キャンセル</string>
-    <string name="shopping_selection_hint">購入したい巻を選び、カートをタップして出品を検索してください。</string>
-    <string name="shopping_cart_count">出品を検索（%1$d）</string>
-    <string name="shopping_selection_count">選択した巻：%1$d</string>
-    <string name="shopping_error_auth">MangaKō APIの認証に失敗しました。アプリの読み取りトークンを更新する必要があります。</string>
-    <string name="shopping_error_configuration">設定されたサーバーでは出品検索を利用できません。</string>
-    <string name="shopping_error_rate_limit">リクエストが多すぎます。しばらくしてから再試行してください。</string>
-    <string name="shopping_error_timeout">検索がタイムアウトしました。再試行してください。</string>
-    <string name="shopping_error_provider">Mercado Livreを一時的に利用できません。後でもう一度お試しください。</string>
     <string name="settings_search_hint">設定を検索</string>
     <string name="settings_clear_search">検索をクリア</string>
     <string name="settings_no_results">設定カテゴリが見つかりません。</string>
@@ -44,18 +32,6 @@
     <string name="button_retry_volumes">再試行</string>
     <string name="search_load_error">漫画を読み込めませんでした。接続を確認して再試行してください。</string>
     <string name="button_retry_search">再試行</string>
-    <string name="shopping_search_prices">価格を検索</string>
-    <string name="shopping_offers_title">%1$sの出品</string>
-    <string name="shopping_provider_mercadolivre">Mercado Livre</string>
-    <string name="shopping_search_loading">出品を検索中…</string>
-    <string name="shopping_search_error">出品を読み込めませんでした。接続を確認して再試行してください。</string>
-    <string name="shopping_retry">再試行</string>
-    <string name="shopping_no_offers">この巻の出品は見つかりませんでした。</string>
-    <string name="shopping_broad_search">シリーズ名での検索結果です。巻と版が一致するか出品ページで確認してください。</string>
-    <string name="shopping_fetched_at">価格確認日時：%1$s</string>
-    <string name="shopping_seller">出品者：%1$s</string>
-    <string name="shopping_discount">%1$d%%割引</string>
-    <string name="shopping_buy">Mercado Livreで購入</string>
     <string name="manga_title_unavailable">タイトル情報なし</string>
     <string name="manga_description_unavailable">あらすじはありません</string>
     <!-- Navigation -->

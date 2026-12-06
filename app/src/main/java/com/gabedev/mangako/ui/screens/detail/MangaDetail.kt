@@ -1,7 +1,6 @@
 package com.gabedev.mangako.ui.screens.detail
 
 import android.os.SystemClock
-import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.BorderStroke
 import com.gabedev.mangako.data.local.CoverLanguage
@@ -11,7 +10,6 @@ import com.gabedev.mangako.ui.theme.LocalAppDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,13 +35,11 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -101,7 +97,6 @@ import com.gabedev.mangako.data.model.Manga
 import com.gabedev.mangako.data.model.Volume
 import com.gabedev.mangako.data.repository.LibraryRepository
 import com.gabedev.mangako.data.repository.MangaDexRepository
-import com.gabedev.mangako.data.repository.ShoppingRepository
 import com.gabedev.mangako.ui.components.ConfirmDialog
 import com.gabedev.mangako.ui.components.CustomLoadingIndicator
 import com.gabedev.mangako.ui.components.ListGridSwitch
@@ -135,7 +130,6 @@ fun MangaDetail(
     manga: Manga,
     apiRepository: MangaDexRepository,
     localRepository: LibraryRepository,
-    shoppingRepository: ShoppingRepository,
     backStackEntry: NavBackStackEntry,
     modifier: Modifier = Modifier
 ) {
@@ -150,14 +144,6 @@ fun MangaDetail(
         viewModelStoreOwner = backStackEntry,
         factory = MangaDetailViewModelFactory(apiRepository, localRepository, manga)
     )
-    val shoppingViewModel: ShoppingOffersViewModel = viewModel(
-        viewModelStoreOwner = backStackEntry,
-        factory = ShoppingOffersViewModelFactory(shoppingRepository),
-    )
-    val shoppingOffersState by shoppingViewModel.state.collectAsState()
-    var shoppingSheetVisible by remember { mutableStateOf(false) }
-    var shoppingSelectionActive by remember { mutableStateOf(false) }
-    var shoppingSelectedIds by remember { mutableStateOf(emptySet<String>()) }
     val mangaState by viewModel.mangaState.collectAsState()
     val volumeList by viewModel.volumeList.collectAsState()
     val globalCoverLanguage = coverLanguage ?: CoverLanguage.JAPANESE
@@ -167,17 +153,6 @@ fun MangaDetail(
     val filteredVolumeList = remember(specialCoverFilter, notOwnedFilter, volumeList, selectedCoverLanguage, mangaState.originalLanguage) {
         val localizedVolumes = selectedCoverLanguage.filterVolumes(volumeList, mangaState.originalLanguage)
         filterVolumes(localizedVolumes, specialCoverFilter, notOwnedFilter)
-    }
-    val purchaseVolumes = filteredVolumeList.filter { it.id in shoppingSelectedIds }
-    BackHandler(enabled = shoppingSelectionActive && !shoppingSheetVisible) {
-        shoppingSelectionActive = false
-        shoppingSelectedIds = emptySet()
-    }
-    LaunchedEffect(selectedCoverLanguage, specialCoverFilter, notOwnedFilter) {
-        shoppingSelectedIds = emptySet()
-    }
-    fun togglePurchaseVolume(id: String) {
-        shoppingSelectedIds = if (id in shoppingSelectedIds) shoppingSelectedIds - id else shoppingSelectedIds + id
     }
     LaunchedEffect(selectedCoverLanguage) {
         viewModel.setCoverLanguage(selectedCoverLanguage)
@@ -358,21 +333,6 @@ fun MangaDetail(
     CompositionLocalProvider(LocalCoverTheme provides coverTheme) {
         MaterialTheme(colorScheme = detailColorScheme) {
             Scaffold(
-                floatingActionButton = {
-                    if (shoppingSelectionActive && purchaseVolumes.isNotEmpty()) {
-                        ExtendedFloatingActionButton(
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary,
-                            onClick = {
-                                shoppingSheetVisible = true
-                                shoppingViewModel.searchOffers(mangaState.title, purchaseVolumes, mangaState.id)
-                            },
-                            icon = { Icon(Icons.Outlined.ShoppingCart, contentDescription = null) },
-                            text = { Text(stringResource(R.string.shopping_cart_count, purchaseVolumes.size)) },
-                            modifier = Modifier.testTag("shopping-cart"),
-                        )
-                    }
-                },
                 snackbarHost = {
                     SnackbarHost(
                         hostState = snackbarHostState,
@@ -398,7 +358,7 @@ fun MangaDetail(
                     },
                     modifier = Modifier.padding(contentPadding)
                 ) {
-                    if (isMultiSelectActive && !shoppingSelectionActive) {
+                    if (isMultiSelectActive) {
                         HorizontalFloatingToolbar(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
@@ -494,7 +454,6 @@ fun MangaDetail(
                             .align(Alignment.TopCenter)
                             .padding(horizontal = 16.dp),
                         state = listState,
-                        contentPadding = PaddingValues(bottom = if (shoppingSelectionActive || isMultiSelectActive) 112.dp else 24.dp),
                         columns = if (viewMode == "grid") {
                             if (LocalConfiguration.current.screenWidthDp >= 600) {
                                 GridCells.Adaptive(160.dp)
@@ -579,12 +538,7 @@ fun MangaDetail(
                             }
                         }
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                              Box(Modifier.weight(1f)) {
+                            Box {
                                 OutlinedButton(
                                     onClick = { coverLanguageMenuExpanded = true },
                                     modifier = Modifier.fillMaxWidth(),
@@ -630,34 +584,6 @@ fun MangaDetail(
                                         )
                                     }
                                 }
-                              }
-                              OutlinedButton(
-                                  onClick = {
-                                      viewModel.finishMultiSelect()
-                                      shoppingSelectedIds = emptySet()
-                                      shoppingSelectionActive = !shoppingSelectionActive
-                                  },
-                                  modifier = Modifier.testTag("shopping-select-volumes"),
-                              ) {
-                                  Icon(
-                                      if (shoppingSelectionActive) Icons.Default.Close else Icons.Outlined.ShoppingCart,
-                                      contentDescription = null,
-                                      modifier = Modifier.size(20.dp),
-                                  )
-                                  Text(
-                                      stringResource(if (shoppingSelectionActive) R.string.shopping_cancel_selection else R.string.shopping_select_volumes),
-                                      modifier = Modifier.padding(start = 6.dp),
-                                  )
-                              }
-                            }
-                        }
-                        if (shoppingSelectionActive) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                Text(
-                                    stringResource(R.string.shopping_selection_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
                             }
                         }
                         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -761,9 +687,7 @@ fun MangaDetail(
                                             .testTag(TestTags.volumeCard(volume.id))
                                             .combinedClickable(
                                                 onClick = {
-                                                    if (shoppingSelectionActive) {
-                                                        togglePurchaseVolume(volume.id)
-                                                    } else if (!isMultiSelectActive) {
+                                                    if (!isMultiSelectActive) {
                                                         if (!isMangaInLibrary) {
                                                             callBackFunction = {
                                                                 viewModel.toggleVolumeOwned(volume)
@@ -778,18 +702,16 @@ fun MangaDetail(
                                                     }
                                                 },
                                                 onLongClick = {
-                                                    if (shoppingSelectionActive) {
-                                                        togglePurchaseVolume(volume.id)
-                                                    } else if (!isMultiSelectActive) {
+                                                    if (!isMultiSelectActive) {
                                                         viewModel.toggleSelection(volume.id)
                                                     }
                                                 }
                                             ),
                                         title = mangaState.title,
                                         coverUrl = volume.coverUrl,
-                                        owned = volume.owned && !shoppingSelectionActive,
+                                        owned = volume.owned,
                                         isVolumeCard = true,
-                                        selected = if (shoppingSelectionActive) volume.id in shoppingSelectedIds else viewModel.selectedIds.value.contains(volume.id),
+                                        selected = viewModel.selectedIds.value.contains(volume.id),
                                         volume = volume.volume,
                                         volumeLocale = volume.locale,
                                         isSpecialEdition = volume.isSpecialEdition,
@@ -800,9 +722,7 @@ fun MangaDetail(
                                             .testTag(TestTags.volumeCard(volume.id))
                                             .combinedClickable(
                                                 onClick = {
-                                                    if (shoppingSelectionActive) {
-                                                        togglePurchaseVolume(volume.id)
-                                                    } else if (!isMultiSelectActive) {
+                                                    if (!isMultiSelectActive) {
                                                         if (!isMangaInLibrary) {
                                                             callBackFunction = {
                                                                 viewModel.toggleVolumeOwned(volume)
@@ -817,9 +737,7 @@ fun MangaDetail(
                                                     }
                                                 },
                                                 onLongClick = {
-                                                    if (shoppingSelectionActive) {
-                                                        togglePurchaseVolume(volume.id)
-                                                    } else if (!isMultiSelectActive) {
+                                                    if (!isMultiSelectActive) {
                                                         viewModel.toggleSelection(volume.id)
                                                     }
                                                 }
@@ -833,8 +751,8 @@ fun MangaDetail(
                                                 volume.isSpecialEdition
                                             )
                                         ),
-                                        selected = if (shoppingSelectionActive) volume.id in shoppingSelectedIds else viewModel.selectedIds.value.contains(volume.id),
-                                        owned = volume.owned && !shoppingSelectionActive,
+                                        selected = viewModel.selectedIds.value.contains(volume.id),
+                                        owned = volume.owned,
                                     )
                                 }
                             }
@@ -875,16 +793,6 @@ fun MangaDetail(
                 }
             }
         }
-    }
-    if (shoppingSheetVisible) {
-        ShoppingOffersSheet(
-            state = shoppingOffersState,
-            onRetry = shoppingViewModel::retry,
-            onDismiss = {
-                shoppingSheetVisible = false
-                shoppingViewModel.clear()
-            },
-        )
     }
 }
 

@@ -16,7 +16,6 @@ import com.gabedev.mangako.data.local.SettingsKeys
 import com.gabedev.mangako.data.local.dataStore
 import com.gabedev.mangako.data.repository.LibraryRepository
 import com.gabedev.mangako.data.repository.MangaDexRepository
-import com.gabedev.mangako.data.repository.ShoppingRepository
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -141,7 +140,6 @@ class BackupWorkerTest {
                 logger = FileLogger(context),
                 mangaRepository = mockk<MangaDexRepository>(),
                 localRepository = mockk<LibraryRepository>(),
-                shoppingRepository = mockk<ShoppingRepository>(),
                 backupManager = manager,
             ),
         )

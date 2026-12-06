@@ -1,16 +1,4 @@
 <resources>
-    <string name="shopping_expand_offers">Ver mais ofertas (%1$d)</string>
-    <string name="shopping_collapse_offers">Recolher ofertas</string>
-    <string name="shopping_select_volumes">Comprar</string>
-    <string name="shopping_cancel_selection">Cancelar</string>
-    <string name="shopping_selection_hint">Selecione os volumes que deseja comprar e toque no carrinho para buscar ofertas.</string>
-    <string name="shopping_cart_count">Buscar ofertas (%1$d)</string>
-    <string name="shopping_selection_count">Volumes selecionados: %1$d</string>
-    <string name="shopping_error_auth">Esta versão não conseguiu autenticar na API MangaKō. O token de leitura da build precisa ser atualizado.</string>
-    <string name="shopping_error_configuration">A busca de ofertas está indisponível no servidor configurado.</string>
-    <string name="shopping_error_rate_limit">Muitas consultas. Aguarde um momento antes de tentar novamente.</string>
-    <string name="shopping_error_timeout">A busca de ofertas demorou demais. Tente novamente.</string>
-    <string name="shopping_error_provider">O Mercado Livre está temporariamente indisponível. Tente novamente mais tarde.</string>
     <string name="settings_search_hint">Buscar nas configurações</string>
     <string name="settings_clear_search">Limpar busca</string>
     <string name="settings_no_results">Nenhuma categoria encontrada.</string>
@@ -44,18 +32,6 @@
     <string name="button_retry_volumes">Tentar novamente</string>
     <string name="search_load_error">Não foi possível carregar os mangás. Verifique sua conexão e tente novamente.</string>
     <string name="button_retry_search">Tentar novamente</string>
-    <string name="shopping_search_prices">Buscar Preços</string>
-    <string name="shopping_offers_title">Ofertas para %1$s</string>
-    <string name="shopping_provider_mercadolivre">Mercado Livre</string>
-    <string name="shopping_search_loading">Buscando ofertas…</string>
-    <string name="shopping_search_error">Não foi possível carregar as ofertas. Verifique sua conexão e tente novamente.</string>
-    <string name="shopping_retry">Tentar novamente</string>
-    <string name="shopping_no_offers">Nenhuma oferta encontrada para este volume.</string>
-    <string name="shopping_broad_search">Busca geral pelo título da série; confirme o volume e a edição no anúncio.</string>
-    <string name="shopping_fetched_at">Preços consultados: %1$s</string>
-    <string name="shopping_seller">Vendedor: %1$s</string>
-    <string name="shopping_discount">%1$d%% de desconto</string>
-    <string name="shopping_buy">Comprar no Mercado Livre</string>
     <string name="manga_title_unavailable">Título indisponível</string>
     <string name="manga_description_unavailable">Nenhuma descrição disponível</string>
     <!-- Navigation -->

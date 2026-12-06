@@ -2,7 +2,6 @@ package com.gabedev.mangako.data.remote.api
 
 import com.gabedev.mangako.data.dto.MangaKoMangaDto
 import com.gabedev.mangako.data.dto.MangaKoVolumeDto
-import com.gabedev.mangako.data.dto.ShoppingOffersResponseDto
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -31,12 +30,4 @@ interface MangaKoAPI {
         @Query("refresh") refresh: Boolean = false,
         @Query("locale") locale: String? = null,
     ): List<MangaKoVolumeDto>
-
-    @GET("shopping/mercado-livre/offers")
-    suspend fun searchMercadoLivreOffers(
-        @Query("title") title: String,
-        @Query("volume") volume: Float?,
-        @Query("locale") locale: String,
-        @Query("mangaRef") mangaRef: String? = null,
-    ): ShoppingOffersResponseDto
 }

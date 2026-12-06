@@ -19,9 +19,6 @@ import com.gabedev.mangako.data.repository.LibraryRepositoryImpl
 import com.gabedev.mangako.data.repository.MangaDexRepository
 import com.gabedev.mangako.data.repository.MangaDexRepositoryImpl
 import com.gabedev.mangako.data.repository.MangaKoRepositoryImpl
-import com.gabedev.mangako.data.repository.MangaKoShoppingRepositoryImpl
-import com.gabedev.mangako.data.repository.ShoppingRepository
-import com.gabedev.mangako.data.repository.UnavailableShoppingRepository
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -32,7 +29,6 @@ data class AppContainer(
     val logger: FileLogger,
     val mangaRepository: MangaDexRepository,
     val localRepository: LibraryRepository,
-    val shoppingRepository: ShoppingRepository,
     val backupManager: BackupManager? = null,
 ) {
     companion object {
@@ -50,7 +46,7 @@ data class AppContainer(
                 coverLanguageProvider = { context.getCoverLanguage().first() },
                 localeProvider = context::appTextLocale,
             )
-            val mangaKoApis = BuildConfig.MANGAKO_API_TOKEN
+            val mangaKoApi = BuildConfig.MANGAKO_API_TOKEN
                 .takeIf { it.isNotBlank() }
                 ?.let { token ->
                     val client = OkHttpClient.Builder()
@@ -64,21 +60,13 @@ data class AppContainer(
                             )
                         }
                         .build()
-                    val retrofit = Retrofit.Builder()
+                    Retrofit.Builder()
                         .baseUrl(BuildConfig.MANGAKO_API_BASE_URL)
                         .client(client)
                         .addConverterFactory(GsonConverterFactory.create())
                         .build()
-                    val shoppingClient = client.newBuilder()
-                        .callTimeout(45, TimeUnit.SECONDS)
-                        .readTimeout(40, TimeUnit.SECONDS)
-                        .build()
-                    retrofit.create(MangaKoAPI::class.java) to retrofit.newBuilder()
-                        .client(shoppingClient)
-                        .build()
                         .create(MangaKoAPI::class.java)
                 }
-            val mangaKoApi = mangaKoApis?.first
             val mangaKoRepository = mangaKoApi?.let { api ->
                 MangaKoRepositoryImpl(
                     api, context::unavailableMangaTitle,
@@ -105,10 +93,6 @@ data class AppContainer(
                         database.withTransaction { operation() }
                     },
                 ),
-                shoppingRepository = mangaKoApis?.second?.let { api ->
-                    MangaKoShoppingRepositoryImpl(api, onError = { logger.logError(it) })
-                }
-                    ?: UnavailableShoppingRepository(),
                 backupManager = backupManager,
             )
         }

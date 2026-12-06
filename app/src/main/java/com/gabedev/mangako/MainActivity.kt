@@ -85,7 +85,6 @@ import com.gabedev.mangako.data.local.saveNotificationPermissionRequested
 import com.gabedev.mangako.data.model.Manga
 import com.gabedev.mangako.data.repository.LibraryRepository
 import com.gabedev.mangako.data.repository.MangaDexRepository
-import com.gabedev.mangako.data.repository.ShoppingRepository
 import com.gabedev.mangako.ui.components.AppNavigationBar
 import com.gabedev.mangako.ui.components.AppNavigationRail
 import com.gabedev.mangako.ui.components.FloatingNavigationBarHeight
@@ -287,7 +286,6 @@ private fun BackupStartupGate(
                 navController = rememberNavController(),
                 mangaRepository = app.appContainer.mangaRepository,
                 localRepository = app.appContainer.localRepository,
-                shoppingRepository = app.appContainer.shoppingRepository,
                 backupManager = backupManager,
                 startupSyncRefreshVersion = startupSyncRefreshVersion,
                 modifier = Modifier,
@@ -337,7 +335,6 @@ fun MainAppNavHost(
     navController: NavHostController,
     mangaRepository: MangaDexRepository,
     localRepository: LibraryRepository,
-    shoppingRepository: ShoppingRepository,
     backupManager: BackupManager,
     startupSyncRefreshVersion: Int,
     modifier: Modifier
@@ -645,7 +642,6 @@ fun MainAppNavHost(
                         manga = Json.decodeFromString<Manga>(mangaJson),
                         apiRepository = mangaRepository,
                         localRepository = localRepository,
-                        shoppingRepository = shoppingRepository,
                         backStackEntry = backStackEntry
                     )
                 }
