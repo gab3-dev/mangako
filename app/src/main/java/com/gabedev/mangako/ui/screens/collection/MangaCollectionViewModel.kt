@@ -4,6 +4,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gabedev.mangako.data.local.CollectionEdition
 import com.gabedev.mangako.data.local.CoverLanguage
 import com.gabedev.mangako.data.model.Manga
 import com.gabedev.mangako.data.model.MangaWithOwned
@@ -33,8 +34,14 @@ internal fun localizeVolumeGroups(
     val language = group.manga.coverLanguage
         ?.let(CoverLanguage::fromStored)
         ?: globalLanguage
-    group.copy(volumes = language.filterVolumes(group.volumes, group.manga.originalLanguage))
-        .takeIf { it.volumes.isNotEmpty() }
+    group.copy(
+        volumes = CollectionEdition.filterVolumes(
+            volumes = group.volumes,
+            coverLanguage = language,
+            originalLanguage = group.manga.originalLanguage,
+            collectionEdition = group.manga.collectionEdition,
+        ),
+    ).takeIf { it.volumes.isNotEmpty() }
 }
 
 class MangaCollectionViewModel (
@@ -128,18 +135,44 @@ class MangaCollectionViewModel (
             val volumeResult = withContext(ioDispatcher) {
                 repository.getLibraryMangaWithVolumes()
             }
-            _fullMangaCollection.value = result
-            _fullVolumeGroups.value = volumeResult.map { mangaWithVolumes ->
+            val volumeGroupsResult = volumeResult.map { mangaWithVolumes ->
                 MangaVolumeGroup(
                     manga = mangaWithVolumes.manga,
-                    volumes = mangaWithVolumes.volumes.sortedWith(volumeComparator()),
+                    volumes = mangaWithVolumes.volumes.sortedWith(
+                        CollectionEdition.volumeComparator(mangaWithVolumes.manga.collectionEdition)
+                    ),
                 )
             }
+            val groupsByMangaId = volumeGroupsResult.associateBy { it.manga.id }
+            _fullMangaCollection.value = result.map { manga ->
+                val group = groupsByMangaId[manga.id]
+                if (group != null && CollectionEdition.normalize(group.manga.collectionEdition) != null) {
+                    manga.copy(
+                        collectionEdition = group.manga.collectionEdition,
+                        volumeCount = CollectionEdition.effectiveVolumeCount(group.manga, group.volumes),
+                        volumeOwned = CollectionEdition.effectiveOwnedCount(
+                            group.manga,
+                            group.volumes,
+                            manga.volumeOwned,
+                        ),
+                    )
+                } else {
+                    manga
+                }
+            }
+            _fullVolumeGroups.value = volumeGroupsResult
 
-            // Load manga IDs with special editions
-            mangaIdsWithSpecialEditions = withContext(ioDispatcher) {
+            // Load manga IDs with special editions, overriding with effective status when volumes are loaded.
+            val dbSpecialIds = withContext(ioDispatcher) {
                 repository.getMangaIdsWithSpecialEditions().toSet()
             }
+            mangaIdsWithSpecialEditions = dbSpecialIds.filterNot { it in groupsByMangaId }.toSet() +
+                volumeGroupsResult.filter { group ->
+                    CollectionEdition.hasEffectiveSpecialEditions(
+                        group.volumes,
+                        group.manga.collectionEdition,
+                    )
+                }.map { it.manga.id }
 
             applyFilters()
             _isLoading.value = false
@@ -263,7 +296,11 @@ class MangaCollectionViewModel (
         }
         if (!_showSpecialEditionsOnly.value) {
             groups = groups.map { group ->
-                group.copy(volumes = group.volumes.filterNot { it.isSpecialEdition })
+                group.copy(
+                    volumes = group.volumes.filterNot {
+                        CollectionEdition.isEffectiveSpecial(it, group.manga.collectionEdition)
+                    },
+                )
             }.filter { it.volumes.isNotEmpty() }
         }
         _volumeGroups.value = groups.sortedBy { it.manga.title.lowercase() }
@@ -277,19 +314,20 @@ class MangaCollectionViewModel (
                 group
             }
         }
-        val ownedCounts = _fullVolumeGroups.value.associate { group ->
-            group.manga.id to group.volumes.count { it.owned }
-        }
+        val groupsByMangaId = _fullVolumeGroups.value.associateBy { it.manga.id }
         _fullMangaCollection.value = _fullMangaCollection.value.map { manga ->
-            manga.copy(volumeOwned = ownedCounts[manga.id] ?: manga.volumeOwned)
+            val group = groupsByMangaId[manga.id] ?: return@map manga
+            val fallbackOwned = group.volumes.count { it.owned }
+            manga.copy(
+                volumeOwned = CollectionEdition.effectiveOwnedCount(
+                    group.manga,
+                    group.volumes,
+                    fallbackOwned,
+                ),
+            )
         }
         applyFilters()
     }
-
-    private fun volumeComparator(): Comparator<Volume> = compareBy<Volume> { it.isSpecialEdition }
-        .thenBy { it.volume ?: Float.MAX_VALUE }
-        .thenBy { it.locale }
-        .thenBy { it.id }
 
     private fun sortComparator(): Comparator<MangaWithOwned> {
         val titleComparator = compareBy<MangaWithOwned> { it.title.lowercase() }

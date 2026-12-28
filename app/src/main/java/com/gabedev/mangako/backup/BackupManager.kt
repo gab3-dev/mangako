@@ -120,7 +120,7 @@ class BackupManager(
 
                 payload.collection.forEach { backupManga ->
                     val existing = database.mangaDao().getMangaById(backupManga.id)
-                    database.mangaDao().insertManga(backupManga.toEntity(existing))
+                    database.mangaDao().insertManga(backupManga.toEntity(existing, mode))
                     backupManga.volumes.forEach { backupVolume ->
                         val existingById = database.volumeDao().getVolumeById(backupVolume.id)
                         require(existingById == null || existingById.mangaId == backupVolume.mangaId) {
@@ -169,6 +169,7 @@ class BackupManager(
         volumeCount = volumeCount,
         originalLanguage = originalLanguage,
         coverLanguage = coverLanguage,
+        collectionEdition = collectionEdition,
         volumes = volumes,
     )
 
@@ -185,8 +186,15 @@ class BackupManager(
         updatedAt = updatedAt,
     )
 
-    private fun BackupManga.toEntity(existing: Manga?): Manga {
-        return existing?.copy(isOnUserLibrary = true) ?: Manga(
+    private fun BackupManga.toEntity(existing: Manga?, mode: RestoreMode): Manga {
+        return existing?.copy(
+            collectionEdition = if (mode == RestoreMode.REPLACE) {
+                collectionEdition
+            } else {
+                collectionEdition ?: existing.collectionEdition
+            },
+            isOnUserLibrary = true,
+        ) ?: Manga(
             id = id,
             title = title,
             altTitle = altTitle,
@@ -201,6 +209,7 @@ class BackupManager(
             volumeCount = volumeCount,
             originalLanguage = originalLanguage,
             coverLanguage = coverLanguage,
+            collectionEdition = collectionEdition,
             isOnUserLibrary = true,
         )
     }

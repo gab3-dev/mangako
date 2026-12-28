@@ -1,7 +1,8 @@
 package com.gabedev.mangako.backup
 
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.json.JsonObject
 
@@ -35,6 +36,7 @@ data class BackupManga(
     val volumeCount: Int = 0,
     val originalLanguage: String? = null,
     val coverLanguage: String? = null,
+    val collectionEdition: String? = null,
     @OptIn(ExperimentalSerializationApi::class)
     @JsonNames("ownedVolumes")
     val volumes: List<BackupVolume>,
@@ -93,6 +95,9 @@ internal data class BackupV3Manga(
     val volumeCount: Int = 0,
     val originalLanguage: String? = null,
     val coverLanguage: String? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val collectionEdition: String? = null,
     val volumes: List<BackupV3Volume>,
 )
 

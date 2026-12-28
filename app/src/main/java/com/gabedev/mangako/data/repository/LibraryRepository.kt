@@ -15,6 +15,7 @@ interface LibraryRepository {
     suspend fun insertManga(manga: Manga)
     suspend fun updateManga(manga: Manga): Manga?
     suspend fun updateMangaCoverLanguage(mangaId: String, coverLanguage: String?) = Unit
+    suspend fun updateMangaCollectionEdition(mangaId: String, collectionEdition: String?) = Unit
     suspend fun addMangaToLibrary(manga: Manga)
     suspend fun removeMangaFromLibrary(mangaId: String)
     suspend fun removeMangaFromLibrary(manga: Manga)

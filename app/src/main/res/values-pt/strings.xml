@@ -11,6 +11,12 @@
     <string name="cover_language_original">Idioma original</string>
     <string name="cover_language_app_default">Padrão do app</string>
     <string name="cover_language_manga_format">Idioma das capas: %1$s</string>
+    <string name="collection_edition_manga_format">Edição: %1$s</string>
+    <string name="collection_edition_standard">Padrão (.0)</string>
+    <string name="collection_edition_decimal_format">Edição .%1$s</string>
+    <string name="collection_edition_menu_title">Edição</string>
+    <string name="cover_language_menu_title">Idioma das capas</string>
+    <string name="cd_manga_options">Opções do mangá</string>
     <string name="credits_title">Créditos</string>
     <string name="credits_description">O MangaKō é possível graças às pessoas, comunidades e projetos de código aberto abaixo. Toque em um item para saber mais.</string>
     <string name="credits_development_title">Desenvolvimento do MangaKō</string>

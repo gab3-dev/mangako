@@ -21,12 +21,16 @@ enum class CoverLanguage(val tag: String) {
     fun language(originalLanguage: String?): String? =
         baseLanguage(if (this == ORIGINAL) originalLanguage else tag)
 
-    fun filterVolumes(volumes: List<Volume>, originalLanguage: String?): List<Volume> {
+    fun filterVolumes(
+        volumes: List<Volume>,
+        originalLanguage: String?,
+        isSpecial: (Volume) -> Boolean = { it.isSpecialEdition },
+    ): List<Volume> {
         val requested = language(originalLanguage)
-        val hasPreferred = volumes.any { !it.isSpecialEdition && baseLanguage(it.locale) == requested }
+        val hasPreferred = volumes.any { !isSpecial(it) && baseLanguage(it.locale) == requested }
         val selected = if (this == JAPANESE && !hasPreferred) baseLanguage(originalLanguage) else requested
         return volumes.filter {
-            it.isSpecialEdition || selected == null || baseLanguage(it.locale) == selected
+            isSpecial(it) || selected == null || baseLanguage(it.locale) == selected
         }
     }
 

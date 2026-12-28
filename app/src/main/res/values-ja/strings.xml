@@ -11,6 +11,12 @@
     <string name="cover_language_original">原語</string>
     <string name="cover_language_app_default">アプリの既定</string>
     <string name="cover_language_manga_format">表紙の言語：%1$s</string>
+    <string name="collection_edition_manga_format">エディション：%1$s</string>
+    <string name="collection_edition_standard">通常版 (.0)</string>
+    <string name="collection_edition_decimal_format">エディション .%1$s</string>
+    <string name="collection_edition_menu_title">エディション</string>
+    <string name="cover_language_menu_title">表紙の言語</string>
+    <string name="cd_manga_options">マンガのオプション</string>
     <string name="credits_title">クレジット</string>
     <string name="credits_description">MangaKōは、以下の人々、コミュニティ、オープンソースプロジェクトによって支えられています。項目をタップすると詳細を確認できます。</string>
     <string name="credits_development_title">MangaKōの開発</string>

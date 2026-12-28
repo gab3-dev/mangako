@@ -13,7 +13,7 @@ import com.gabedev.mangako.data.model.Volume
     views = [
         MangaWithOwned::class
     ],
-    version = 6,
+    version = 7,
 )
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun mangaDao(): MangaDAO

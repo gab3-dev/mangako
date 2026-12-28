@@ -39,7 +39,7 @@ class BackupFormat {
         require(version in MIN_FORMAT_VERSION..FORMAT_VERSION) { "Unsupported backup version" }
         val document = if (version == FORMAT_VERSION) {
             val v3 = json.decodeFromJsonElement<BackupV3Document>(root)
-            validateV3(v3)
+            validateV3(v3, root.getValue("payload"))
             v3.toDocument()
         } else {
             val legacy = json.decodeFromJsonElement<BackupDocument>(root)
@@ -59,7 +59,7 @@ class BackupFormat {
         }
     }
 
-    private fun validateV3(document: BackupV3Document) {
+    private fun validateV3(document: BackupV3Document, rawPayload: JsonElement) {
         require(document.formatVersion == FORMAT_VERSION) { "Unsupported backup version" }
         require(document.createdAt.isNotBlank()) { "Backup date is missing" }
         document.payload.collection.flatMap { it.volumes }.forEach { volume ->
@@ -71,7 +71,7 @@ class BackupFormat {
         }
         val payload = document.payload.toPayload()
         validatePayload(payload)
-        require(checksumV3(document.payload) == document.checksumSha256) {
+        require(sha256(rawPayload.canonicalJson()) == document.checksumSha256) {
             "Backup checksum is invalid"
         }
     }
@@ -133,7 +133,7 @@ class BackupFormat {
     private fun JsonElement.toLegacyFormat(): JsonElement = when (this) {
         is JsonObject -> JsonObject(buildMap {
             for ((key, value) in this@toLegacyFormat) {
-                if (key != "owned" && key != "coverLanguage") {
+                if (key != "owned" && key != "coverLanguage" && key != "collectionEdition") {
                     put(if (key == "volumes") "ownedVolumes" else key, value.toLegacyFormat())
                 }
             }
@@ -150,6 +150,7 @@ class BackupFormat {
                 authorId = manga.authorId, author = manga.author, status = manga.status,
                 volumeCount = manga.volumeCount, originalLanguage = manga.originalLanguage,
                 coverLanguage = manga.coverLanguage,
+                collectionEdition = manga.collectionEdition,
                 volumes = manga.volumes.sortedBy { it.id }.map { volume ->
                     BackupV3Volume(
                         id = volume.id, mangaId = volume.mangaId, title = volume.title,
@@ -174,6 +175,7 @@ class BackupFormat {
                 authorId = manga.authorId, author = manga.author, status = manga.status,
                 volumeCount = manga.volumeCount, originalLanguage = manga.originalLanguage,
                 coverLanguage = manga.coverLanguage,
+                collectionEdition = manga.collectionEdition,
                 volumes = manga.volumes.map { volume ->
                     BackupVolume(
                         id = volume.id, mangaId = volume.mangaId, title = volume.title,

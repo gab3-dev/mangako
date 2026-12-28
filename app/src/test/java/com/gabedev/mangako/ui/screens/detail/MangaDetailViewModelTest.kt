@@ -715,4 +715,28 @@ class MangaDetailViewModelTest {
             apiRepository.getCoverListByManga(any(), offset = any(), any())
         }
     }
+
+    @Test
+    fun `setCollectionEdition updates state, clears selection and persists normalized value`() = runTest {
+        val manga = createManga()
+        val vm = createViewModel(manga, autoLoad = false)
+        coEvery { localRepository.updateMangaCollectionEdition(manga.id, "1") } just Runs
+        coEvery { localRepository.updateMangaCollectionEdition(manga.id, null) } just Runs
+
+        vm.toggleSelection("v1")
+        assertTrue(vm.isMultiSelectActive.value)
+
+        vm.setCollectionEdition(".10")
+        advanceUntilIdle()
+
+        assertEquals("1", vm.mangaState.value.collectionEdition)
+        assertFalse(vm.isMultiSelectActive.value)
+        coVerify { localRepository.updateMangaCollectionEdition(manga.id, "1") }
+
+        vm.setCollectionEdition("0")
+        advanceUntilIdle()
+
+        assertEquals(null, vm.mangaState.value.collectionEdition)
+        coVerify { localRepository.updateMangaCollectionEdition(manga.id, null) }
+    }
 }

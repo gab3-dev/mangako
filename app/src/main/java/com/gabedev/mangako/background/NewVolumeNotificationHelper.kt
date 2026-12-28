@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.gabedev.mangako.MainActivity
 import com.gabedev.mangako.R
 import com.gabedev.mangako.core.Utils
+import com.gabedev.mangako.data.local.CollectionEdition
 import com.gabedev.mangako.domain.MangaNewVolumes
 
 object NewVolumeNotificationHelper {
@@ -58,7 +59,11 @@ object NewVolumeNotificationHelper {
             .joinToString { volume ->
                 context.getString(
                     R.string.notification_volume_label,
-                    Utils.handleVolumeLabel(volume.volume, volume.locale, volume.isSpecialEdition),
+                    Utils.handleVolumeLabel(
+                        CollectionEdition.displayVolumeNumber(volume, update.manga.collectionEdition),
+                        volume.locale,
+                        CollectionEdition.isEffectiveSpecial(volume, update.manga.collectionEdition),
+                    ),
                 )
             }
 

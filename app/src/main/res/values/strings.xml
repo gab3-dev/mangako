@@ -11,6 +11,12 @@
     <string name="cover_language_original">Original language</string>
     <string name="cover_language_app_default">App default</string>
     <string name="cover_language_manga_format">Cover language: %1$s</string>
+    <string name="collection_edition_manga_format">Edition: %1$s</string>
+    <string name="collection_edition_standard">Standard (.0)</string>
+    <string name="collection_edition_decimal_format">Edition .%1$s</string>
+    <string name="collection_edition_menu_title">Edition</string>
+    <string name="cover_language_menu_title">Cover language</string>
+    <string name="cd_manga_options">Manga options</string>
     <string name="credits_title">Credits</string>
     <string name="credits_description">MangaKō is made possible by the people, communities, and open-source projects listed below. Tap an item to learn more.</string>
     <string name="credits_development_title">MangaKō development</string>
@@ -135,7 +141,7 @@
     <string name="snackbar_manga_remove_error">Error removing manga!</string>
 
     <!-- Detail Screen - Buttons -->
-    <string name="button_remove_from_collection">Remove manga from collection</string>
+    <string name="button_remove_from_collection">Remove from collection</string>
     <string name="button_add_to_collection">Add to collection</string>
 
     <!-- Detail Screen - Labels -->

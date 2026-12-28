@@ -102,4 +102,21 @@ class FilterVolumesTest {
         val result = filterVolumes(volumes, showSpecialEditions = false, showNotOwnedOnly = true)
         assertEquals(emptyList<Volume>(), result)
     }
+
+    @Test
+    fun `selected decimal edition treats matching decimal as regular and hides standard`() {
+        val standard = volume("std", isSpecialEdition = false).copy(volume = 1f)
+        val edition1 = volume("ed1", isSpecialEdition = true).copy(volume = 1.1f)
+        val edition2 = volume("ed2", isSpecialEdition = true).copy(volume = 1.2f)
+        val volumes = listOf(standard, edition1, edition2)
+
+        assertEquals(
+            listOf(edition1),
+            filterVolumes(volumes, showSpecialEditions = false, showNotOwnedOnly = false, collectionEdition = "1"),
+        )
+        assertEquals(
+            volumes,
+            filterVolumes(volumes, showSpecialEditions = true, showNotOwnedOnly = false, collectionEdition = "1"),
+        )
+    }
 }

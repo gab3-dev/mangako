@@ -99,6 +99,11 @@ class LibraryRepositoryImpl(
         onBackupRelevantChange()
     }
 
+    override suspend fun updateMangaCollectionEdition(mangaId: String, collectionEdition: String?) {
+        db.mangaDao().updateCollectionEdition(mangaId, collectionEdition)
+        onBackupRelevantChange()
+    }
+
     override suspend fun addMangaToLibrary(manga: Manga) {
         val updatedManga = manga.copy(isOnUserLibrary = true)
         db.mangaDao().updateMangaLibraryStatus(updatedManga)

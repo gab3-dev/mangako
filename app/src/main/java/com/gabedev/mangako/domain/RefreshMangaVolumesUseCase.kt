@@ -1,6 +1,7 @@
 package com.gabedev.mangako.domain
 
 import com.gabedev.mangako.data.model.Manga
+import com.gabedev.mangako.data.local.CollectionEdition
 import com.gabedev.mangako.data.local.CoverLanguage
 import com.gabedev.mangako.data.model.Volume
 import com.gabedev.mangako.data.model.toManga
@@ -63,7 +64,13 @@ class RefreshMangaVolumesUseCase(
             ?: updatedManga
         val finalManga = localRepository.updateManga(mangaWithLatestVolume) ?: manga
         val updateCount = remoteVolumes.countUpdatesComparedTo(localVolumes)
-        val newVolumes = localizedVolumes.filterNewComparedTo(localVolumes)
+        val notificationCandidates = CollectionEdition.filterVolumes(
+            volumes = remoteVolumes,
+            coverLanguage = coverLanguageProvider(),
+            originalLanguage = updatedManga.originalLanguage,
+            collectionEdition = finalManga.collectionEdition,
+        )
+        val newVolumes = notificationCandidates.filterNewComparedTo(localVolumes)
 
         localRepository.updateOrInsertVolumeList(remoteVolumes)
 

@@ -127,6 +127,25 @@ class RefreshMangaVolumesUseCaseTest {
     }
 
     @Test
+    fun `sync notifies new volumes of selected decimal edition respecting cover language`() = runTest {
+        val manga = createManga("manga-1", "Bleach").copy(collectionEdition = "1", volumeCount = 74)
+        val existingEd1 = createVolume("ed1-1", manga.id, 1.1f).copy(locale = "ja", isSpecialEdition = true)
+        val newEd1Ja = createVolume("ed1-2-ja", manga.id, 2.1f).copy(locale = "ja", isSpecialEdition = true)
+        val newEd1En = createVolume("ed1-2-en", manga.id, 2.1f).copy(locale = "en", isSpecialEdition = true)
+        val newStd = createVolume("std-75", manga.id, 75f).copy(locale = "ja", isSpecialEdition = false)
+        val api = FakeMangaRepository(
+            mangaResults = mapOf(manga.id to manga),
+            volumeResults = mapOf(manga.id to listOf(existingEd1, newEd1Ja, newEd1En, newStd)),
+        )
+        val local = FakeLibraryRepository(listOf(manga), mapOf(manga.id to listOf(existingEd1)))
+
+        val result = RefreshMangaVolumesUseCase(api, local) { CoverLanguage.JAPANESE }.refreshLibrary()
+
+        assertEquals(listOf(newEd1Ja, newStd), result.newVolumesByManga.single().volumes)
+        assertEquals(75, local.persistedManga.single().volumeCount)
+    }
+
+    @Test
     fun `refreshLibrary fetches every page of volume results`() = runTest {
         val manga = createManga("manga-1", "One Piece")
         val volumes = (1..51).map { number ->

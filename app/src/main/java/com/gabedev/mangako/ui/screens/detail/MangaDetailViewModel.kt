@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gabedev.mangako.data.model.Manga
+import com.gabedev.mangako.data.local.CollectionEdition
 import com.gabedev.mangako.data.local.CoverLanguage
 import com.gabedev.mangako.data.model.Volume
 import com.gabedev.mangako.data.repository.LibraryRepository
@@ -207,6 +208,22 @@ class MangaDetailViewModel(
         }
     }
 
+    fun setCollectionEdition(edition: String?) {
+        val normalized = CollectionEdition.normalize(edition)
+        if (CollectionEdition.normalize(mangaState.value.collectionEdition) == normalized) return
+        val updated = mangaState.value.copy(collectionEdition = normalized)
+        manga = updated
+        mangaState.value = updated
+        finishMultiSelect()
+        viewModelScope.launch {
+            try {
+                localRepository.updateMangaCollectionEdition(idManga, normalized)
+            } catch (e: Exception) {
+                localRepository.log(e)
+            }
+        }
+    }
+
     fun removeMangaFromLibrary() {
         viewModelScope.launch {
             try {
@@ -252,8 +269,19 @@ class MangaDetailViewModel(
                 if (loadCached) {
                     val cached = localRepository.getMangaWithVolume(idManga)
                     volumeList.value = cached?.volumes.orEmpty()
-                    cached?.manga?.volumeCount?.takeIf { it > mangaState.value.volumeCount }?.let { count ->
-                        mangaState.value = mangaState.value.copy(volumeCount = count)
+                    cached?.manga?.let { cachedManga ->
+                        val nextVolumeCount = maxOf(mangaState.value.volumeCount, cachedManga.volumeCount)
+                        val nextEdition = cachedManga.collectionEdition ?: mangaState.value.collectionEdition
+                        if (nextVolumeCount != mangaState.value.volumeCount ||
+                            nextEdition != mangaState.value.collectionEdition
+                        ) {
+                            val updated = mangaState.value.copy(
+                                volumeCount = nextVolumeCount,
+                                collectionEdition = nextEdition,
+                            )
+                            manga = updated
+                            mangaState.value = updated
+                        }
                     }
                     reconcileVolumeCount()
                 }
@@ -302,6 +330,7 @@ class MangaDetailViewModel(
 
     private suspend fun reconcileVolumeCount() {
         val current = mangaState.value
+        if (CollectionEdition.normalize(current.collectionEdition) != null) return
         val language = activeCoverLanguage
             ?: current.coverLanguage?.let(CoverLanguage::fromStored)
             ?: CoverLanguage.JAPANESE

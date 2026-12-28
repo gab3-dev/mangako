@@ -238,6 +238,28 @@ class BackupFormatTest {
     }
 
     @Test
+    fun `version 3 round trip preserves collection edition`() {
+        val base = payload()
+        val withEdition = base.copy(
+            collection = base.collection.map { it.copy(collectionEdition = "1") },
+        )
+
+        val encoded = format.encode(withEdition, CREATED_AT, 7).decodeToString()
+        val parsed = format.decode(encoded.encodeToByteArray())
+
+        assertTrue(encoded.contains("\"collectionEdition\":\"1\""))
+        assertEquals("1", parsed.document.payload.collection.single().collectionEdition)
+    }
+
+    @Test
+    fun `version 3 omits null collection edition to stay compatible with prior backups`() {
+        val encoded = format.encode(payload(), CREATED_AT, 7).decodeToString()
+
+        kotlin.test.assertFalse(encoded.contains("collectionEdition"))
+        assertEquals(null, format.decode(encoded.encodeToByteArray()).document.payload.collection.single().collectionEdition)
+    }
+
+    @Test
     fun `legacy version two validates its checksum independently of version one`() {
         val error = assertFailsWith<IllegalArgumentException> {
             format.validate(

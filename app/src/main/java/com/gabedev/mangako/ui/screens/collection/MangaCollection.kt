@@ -118,6 +118,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gabedev.mangako.R
 import com.gabedev.mangako.data.local.CoverLanguage
 import com.gabedev.mangako.data.local.getCollectionDensity
+import com.gabedev.mangako.data.local.CollectionEdition
 import com.gabedev.mangako.data.local.CollectionViewMode
 import com.gabedev.mangako.data.local.getCoverLanguage
 import com.gabedev.mangako.data.local.getCollectionViewMode
@@ -876,9 +877,9 @@ fun MangaCollection(
                                                     owned = volume.owned,
                                                     selected = viewModel.selectedVolumeIds.value.contains(volume.id),
                                                     isVolumeCard = true,
-                                                    volume = volume.volume,
+                                                    volume = CollectionEdition.displayVolumeNumber(volume, group.manga.collectionEdition),
                                                     volumeLocale = volume.locale,
-                                                    isSpecialEdition = volume.isSpecialEdition,
+                                                    isSpecialEdition = CollectionEdition.isEffectiveSpecial(volume, group.manga.collectionEdition),
                                                 )
                                             }
                                         }

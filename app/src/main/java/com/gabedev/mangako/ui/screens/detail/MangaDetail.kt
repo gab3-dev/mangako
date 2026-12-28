@@ -2,6 +2,8 @@ package com.gabedev.mangako.ui.screens.detail
 
 import android.os.SystemClock
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import com.gabedev.mangako.data.local.CoverLanguage
 import com.gabedev.mangako.data.local.getCoverLanguage
@@ -10,6 +12,7 @@ import com.gabedev.mangako.ui.theme.LocalAppDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,14 +30,19 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -91,6 +99,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import com.gabedev.mangako.R
 import com.gabedev.mangako.core.Utils
+import com.gabedev.mangako.data.local.CollectionEdition
 import com.gabedev.mangako.data.local.getConfigText
 import com.gabedev.mangako.data.local.saveConfigText
 import com.gabedev.mangako.data.model.Manga
@@ -116,10 +125,13 @@ import kotlin.random.Random
 internal fun filterVolumes(
     volumes: List<Volume>,
     showSpecialEditions: Boolean,
-    showNotOwnedOnly: Boolean
+    showNotOwnedOnly: Boolean,
+    collectionEdition: String? = null,
 ): List<Volume> {
     var result = volumes
-    if (!showSpecialEditions) result = result.filter { !it.isSpecialEdition }
+    if (!showSpecialEditions) {
+        result = result.filterNot { CollectionEdition.isEffectiveSpecial(it, collectionEdition) }
+    }
     if (showNotOwnedOnly) result = result.filter { !it.owned }
     return result
 }
@@ -150,9 +162,53 @@ fun MangaDetail(
     val selectedCoverLanguage = mangaState.coverLanguage
         ?.let(CoverLanguage::fromStored)
         ?: globalCoverLanguage
-    val filteredVolumeList = remember(specialCoverFilter, notOwnedFilter, volumeList, selectedCoverLanguage, mangaState.originalLanguage) {
-        val localizedVolumes = selectedCoverLanguage.filterVolumes(volumeList, mangaState.originalLanguage)
-        filterVolumes(localizedVolumes, specialCoverFilter, notOwnedFilter)
+    val activeCollectionEdition = CollectionEdition.normalize(mangaState.collectionEdition)
+    val availableEditions = remember(volumeList) {
+        CollectionEdition.availableEditions(volumeList)
+    }
+    val editionLanguages = remember(volumeList) {
+        CollectionEdition.availableLanguagesByEdition(volumeList)
+    }
+    val editionOptions = remember(availableEditions, activeCollectionEdition) {
+        buildList {
+            add(CollectionEdition.STANDARD)
+            addAll(availableEditions.filterNot { it == CollectionEdition.STANDARD })
+            if (activeCollectionEdition != null && activeCollectionEdition !in this) {
+                add(activeCollectionEdition)
+            }
+        }
+    }
+    val effectiveVolumeCount = remember(mangaState, volumeList, selectedCoverLanguage) {
+        CollectionEdition.effectiveVolumeCount(
+            manga = mangaState,
+            volumes = CollectionEdition.filterVolumes(
+                volumes = volumeList,
+                coverLanguage = selectedCoverLanguage,
+                originalLanguage = mangaState.originalLanguage,
+                collectionEdition = mangaState.collectionEdition,
+            ),
+        )
+    }
+    val filteredVolumeList = remember(
+        specialCoverFilter,
+        notOwnedFilter,
+        volumeList,
+        selectedCoverLanguage,
+        mangaState.originalLanguage,
+        mangaState.collectionEdition,
+    ) {
+        val localizedVolumes = CollectionEdition.filterVolumes(
+            volumes = volumeList,
+            coverLanguage = selectedCoverLanguage,
+            originalLanguage = mangaState.originalLanguage,
+            collectionEdition = mangaState.collectionEdition,
+        )
+        filterVolumes(
+            volumes = localizedVolumes,
+            showSpecialEditions = specialCoverFilter,
+            showNotOwnedOnly = notOwnedFilter,
+            collectionEdition = mangaState.collectionEdition,
+        ).sortedWith(CollectionEdition.volumeComparator(mangaState.collectionEdition))
     }
     LaunchedEffect(selectedCoverLanguage) {
         viewModel.setCoverLanguage(selectedCoverLanguage)
@@ -189,7 +245,9 @@ fun MangaDetail(
     val screenBackgroundColor = MaterialTheme.colorScheme.background.toArgb()
     val toolbarBaseColor = MaterialTheme.colorScheme.surfaceVariant.toArgb()
     var coverTheme by remember { mutableStateOf<CoverTheme?>(null) }
+    var optionsMenuExpanded by remember { mutableStateOf(false) }
     var coverLanguageMenuExpanded by remember { mutableStateOf(false) }
+    var editionMenuExpanded by remember { mutableStateOf(false) }
     val themedAccentColor = coverTheme?.accentColor?.let(::Color)
     val themedOnAccentColor = coverTheme?.onAccentColor?.let(::Color)
     val detailColorScheme = coverTheme?.let { theme ->
@@ -477,111 +535,343 @@ fun MangaDetail(
                                 description = mangaState.description,
                                 situation = mangaState.status,
                                 coverUrl = mangaState.coverUrl,
-                                volume = mangaState.volumeCount,
+                                volume = effectiveVolumeCount,
                             )
                         }
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            if (isMangaInLibrary) {
-                                OutlinedButton(
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = themedAccentColor?.let {
-                                        ButtonDefaults.outlinedButtonColors(contentColor = it)
-                                    } ?: ButtonDefaults.outlinedButtonColors(),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        themedAccentColor ?: MaterialTheme.colorScheme.outline
-                                    ),
-                                    onClick = {
-                                        showDialogMangaNotInLibrary = true
-                                    }
-                                ) {
-                                    Icon(
-                                        modifier = Modifier.padding(8.dp),
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.button_remove_from_collection),
-                                    )
-                                    Text(
-                                        modifier = Modifier.padding(8.dp),
-                                        text = stringResource(R.string.button_remove_from_collection),
-                                        fontSize = 18.sp,
-                                    )
-                                }
+                            val displayLocale = LocalConfiguration.current.locales[0]
+                            val currentEditionLabel = if (activeCollectionEdition == null) {
+                                stringResource(R.string.collection_edition_standard)
                             } else {
-                                Button(
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = if (themedAccentColor != null && themedOnAccentColor != null) {
-                                        ButtonDefaults.buttonColors(
-                                            containerColor = themedAccentColor,
-                                            contentColor = themedOnAccentColor,
-                                        )
-                                    } else {
-                                        ButtonDefaults.buttonColors()
-                                    },
-                                    onClick = {
-                                        viewModel.addMangaToLibrary(
-                                            mangaState
-                                        )
-                                    },
-                                    modifier = Modifier.testTag(TestTags.AddToLibrary),
-                                ) {
-                                    Icon(
-                                        modifier = Modifier.padding(8.dp),
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = stringResource(R.string.button_add_to_collection)
-                                    )
-                                    Text(
-                                        modifier = Modifier.padding(8.dp),
-                                        text = stringResource(R.string.button_add_to_collection),
-                                        fontSize = 18.sp,
-                                    )
-                                }
+                                stringResource(
+                                    R.string.collection_edition_decimal_format,
+                                    activeCollectionEdition,
+                                )
                             }
-                        }
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Box {
-                                OutlinedButton(
-                                    onClick = { coverLanguageMenuExpanded = true },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    val label = if (mangaState.coverLanguage == null) {
-                                        stringResource(R.string.cover_language_app_default)
-                                    } else if (selectedCoverLanguage == CoverLanguage.ORIGINAL) {
-                                        stringResource(R.string.cover_language_original)
-                                    } else {
-                                        Locale.forLanguageTag(selectedCoverLanguage.tag)
-                                            .getDisplayName(LocalConfiguration.current.locales[0])
+                            val currentCoverLanguageLabel = if (mangaState.coverLanguage == null) {
+                                stringResource(R.string.cover_language_app_default)
+                            } else if (selectedCoverLanguage == CoverLanguage.ORIGINAL) {
+                                stringResource(R.string.cover_language_original)
+                            } else {
+                                Locale.forLanguageTag(selectedCoverLanguage.tag)
+                                    .getDisplayName(displayLocale)
+                                    .replaceFirstChar { ch ->
+                                        if (ch.isLowerCase()) ch.titlecase(displayLocale) else ch.toString()
                                     }
-                                    Text(
-                                        stringResource(R.string.cover_language_manga_format, label),
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = coverLanguageMenuExpanded,
-                                    onDismissRequest = { coverLanguageMenuExpanded = false },
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.cover_language_app_default)) },
+                            }
+                            val actionButtonHeight = 56.dp
+                            val isAnyMenuExpanded = optionsMenuExpanded ||
+                                editionMenuExpanded ||
+                                coverLanguageMenuExpanded
+                            val leadingInnerCornerRadius by animateDpAsState(
+                                targetValue = if (isAnyMenuExpanded) 6.dp else 12.dp,
+                                animationSpec = tween(durationMillis = 220),
+                                label = "splitButtonLeadingInnerCorner",
+                            )
+                            val trailingInnerCornerRadius by animateDpAsState(
+                                targetValue = if (isAnyMenuExpanded) 28.dp else 12.dp,
+                                animationSpec = tween(durationMillis = 220),
+                                label = "splitButtonTrailingInnerCorner",
+                            )
+                            val trailingIconEndPadding by animateDpAsState(
+                                targetValue = if (isAnyMenuExpanded) 0.dp else 2.dp,
+                                animationSpec = tween(durationMillis = 220),
+                                label = "splitButtonIconPadding",
+                            )
+                            val leadingButtonShape = RoundedCornerShape(
+                                topStart = 28.dp,
+                                bottomStart = 28.dp,
+                                topEnd = leadingInnerCornerRadius,
+                                bottomEnd = leadingInnerCornerRadius,
+                            )
+                            val trailingButtonShape = RoundedCornerShape(
+                                topStart = trailingInnerCornerRadius,
+                                bottomStart = trailingInnerCornerRadius,
+                                topEnd = 28.dp,
+                                bottomEnd = 28.dp,
+                            )
+                            val outlinedBorder = BorderStroke(
+                                1.dp,
+                                themedAccentColor ?: MaterialTheme.colorScheme.outline,
+                            )
+                            val outlinedColors = themedAccentColor?.let {
+                                ButtonDefaults.outlinedButtonColors(contentColor = it)
+                            } ?: ButtonDefaults.outlinedButtonColors()
+                            val filledColors = if (themedAccentColor != null && themedOnAccentColor != null) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = themedAccentColor,
+                                    contentColor = themedOnAccentColor,
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (isMangaInLibrary) {
+                                    OutlinedButton(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(actionButtonHeight),
+                                        shape = leadingButtonShape,
+                                        colors = outlinedColors,
+                                        border = outlinedBorder,
                                         onClick = {
-                                            coverLanguageMenuExpanded = false
-                                            viewModel.setCoverLanguageOverride(null, globalCoverLanguage)
+                                            showDialogMangaNotInLibrary = true
+                                        }
+                                    ) {
+                                        Icon(
+                                            modifier = Modifier.padding(end = 8.dp),
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = stringResource(R.string.button_remove_from_collection),
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.button_remove_from_collection),
+                                            fontSize = 18.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                } else {
+                                    Button(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(actionButtonHeight)
+                                            .testTag(TestTags.AddToLibrary),
+                                        shape = leadingButtonShape,
+                                        colors = filledColors,
+                                        onClick = {
+                                            viewModel.addMangaToLibrary(
+                                                mangaState
+                                            )
                                         },
-                                    )
-                                    CoverLanguage.entries.forEach { language ->
-                                        val label = if (language == CoverLanguage.ORIGINAL) {
-                                            stringResource(R.string.cover_language_original)
-                                        } else {
-                                            Locale.forLanguageTag(language.tag)
-                                                .getDisplayName(LocalConfiguration.current.locales[0])
+                                    ) {
+                                        Icon(
+                                            modifier = Modifier.padding(end = 8.dp),
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = stringResource(R.string.button_add_to_collection)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.button_add_to_collection),
+                                            fontSize = 18.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                Box {
+                                    if (isMangaInLibrary) {
+                                        OutlinedButton(
+                                            modifier = Modifier.size(actionButtonHeight),
+                                            shape = trailingButtonShape,
+                                            colors = outlinedColors,
+                                            border = outlinedBorder,
+                                            contentPadding = PaddingValues(0.dp),
+                                            onClick = { optionsMenuExpanded = true },
+                                        ) {
+                                            Icon(
+                                                modifier = Modifier.padding(end = trailingIconEndPadding),
+                                                imageVector = Icons.Default.MoreVert,
+                                                contentDescription = stringResource(R.string.cd_manga_options),
+                                            )
+                                        }
+                                    } else {
+                                        Button(
+                                            modifier = Modifier.size(actionButtonHeight),
+                                            shape = trailingButtonShape,
+                                            colors = filledColors,
+                                            contentPadding = PaddingValues(0.dp),
+                                            onClick = { optionsMenuExpanded = true },
+                                        ) {
+                                            Icon(
+                                                modifier = Modifier.padding(end = trailingIconEndPadding),
+                                                imageVector = Icons.Default.MoreVert,
+                                                contentDescription = stringResource(R.string.cd_manga_options),
+                                            )
+                                        }
+                                    }
+                                    DropdownMenu(
+                                        expanded = optionsMenuExpanded,
+                                        onDismissRequest = { optionsMenuExpanded = false },
+                                    ) {
+                                        if (availableEditions.size > 1 || activeCollectionEdition != null) {
+                                            DropdownMenuItem(
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.CollectionsBookmark,
+                                                        contentDescription = null,
+                                                    )
+                                                },
+                                                trailingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                        contentDescription = null,
+                                                    )
+                                                },
+                                                text = {
+                                                    Column {
+                                                        Text(stringResource(R.string.collection_edition_menu_title))
+                                                        Text(
+                                                            text = currentEditionLabel,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                },
+                                                onClick = {
+                                                    optionsMenuExpanded = false
+                                                    editionMenuExpanded = true
+                                                },
+                                            )
                                         }
                                         DropdownMenuItem(
-                                            text = { Text(label) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Language,
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            trailingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            text = {
+                                                Column {
+                                                    Text(stringResource(R.string.cover_language_menu_title))
+                                                    Text(
+                                                        text = currentCoverLanguageLabel,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            },
                                             onClick = {
-                                                coverLanguageMenuExpanded = false
-                                                viewModel.setCoverLanguageOverride(language, globalCoverLanguage)
+                                                optionsMenuExpanded = false
+                                                coverLanguageMenuExpanded = true
                                             },
                                         )
+                                    }
+                                    DropdownMenu(
+                                        expanded = editionMenuExpanded,
+                                        onDismissRequest = { editionMenuExpanded = false },
+                                    ) {
+                                        editionOptions.forEach { edition ->
+                                            val isStandard = edition == CollectionEdition.STANDARD
+                                            val isSelected = if (isStandard) {
+                                                activeCollectionEdition == null
+                                            } else {
+                                                activeCollectionEdition == edition
+                                            }
+                                            val label = if (isStandard) {
+                                                stringResource(R.string.collection_edition_standard)
+                                            } else {
+                                                stringResource(
+                                                    R.string.collection_edition_decimal_format,
+                                                    edition,
+                                                )
+                                            }
+                                            val languagesText = editionLanguages[edition]
+                                                .orEmpty()
+                                                .joinToString(", ") { tag ->
+                                                    Locale.forLanguageTag(tag)
+                                                        .getDisplayName(displayLocale)
+                                                        .replaceFirstChar { ch ->
+                                                            if (ch.isLowerCase()) ch.titlecase(displayLocale) else ch.toString()
+                                                        }
+                                                        .ifBlank { tag.uppercase(Locale.ROOT) }
+                                                }
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Column {
+                                                        Text(label)
+                                                        if (languagesText.isNotBlank()) {
+                                                            Text(
+                                                                text = languagesText,
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 2,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        }
+                                                    }
+                                                },
+                                                trailingIcon = if (isSelected) {
+                                                    {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Check,
+                                                            contentDescription = null,
+                                                        )
+                                                    }
+                                                } else {
+                                                    null
+                                                },
+                                                onClick = {
+                                                    editionMenuExpanded = false
+                                                    viewModel.setCollectionEdition(
+                                                        if (isStandard) null else edition,
+                                                    )
+                                                },
+                                            )
+                                        }
+                                    }
+                                    DropdownMenu(
+                                        expanded = coverLanguageMenuExpanded,
+                                        onDismissRequest = { coverLanguageMenuExpanded = false },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.cover_language_app_default)) },
+                                            trailingIcon = if (mangaState.coverLanguage == null) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = null,
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClick = {
+                                                coverLanguageMenuExpanded = false
+                                                viewModel.setCoverLanguageOverride(null, globalCoverLanguage)
+                                            },
+                                        )
+                                        CoverLanguage.entries.forEach { language ->
+                                            val isSelected = mangaState.coverLanguage == language.name
+                                            val label = if (language == CoverLanguage.ORIGINAL) {
+                                                stringResource(R.string.cover_language_original)
+                                            } else {
+                                                Locale.forLanguageTag(language.tag)
+                                                    .getDisplayName(displayLocale)
+                                                    .replaceFirstChar { ch ->
+                                                        if (ch.isLowerCase()) ch.titlecase(displayLocale) else ch.toString()
+                                                    }
+                                            }
+                                            DropdownMenuItem(
+                                                text = { Text(label) },
+                                                trailingIcon = if (isSelected) {
+                                                    {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Check,
+                                                            contentDescription = null,
+                                                        )
+                                                    }
+                                                } else {
+                                                    null
+                                                },
+                                                onClick = {
+                                                    coverLanguageMenuExpanded = false
+                                                    viewModel.setCoverLanguageOverride(language, globalCoverLanguage)
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -712,9 +1002,9 @@ fun MangaDetail(
                                         owned = volume.owned,
                                         isVolumeCard = true,
                                         selected = viewModel.selectedIds.value.contains(volume.id),
-                                        volume = volume.volume,
+                                        volume = CollectionEdition.displayVolumeNumber(volume, mangaState.collectionEdition),
                                         volumeLocale = volume.locale,
-                                        isSpecialEdition = volume.isSpecialEdition,
+                                        isSpecialEdition = CollectionEdition.isEffectiveSpecial(volume, mangaState.collectionEdition),
                                     )
                                 } else {
                                     MangaListItem(
@@ -746,9 +1036,9 @@ fun MangaDetail(
                                         title = stringResource(
                                             R.string.label_volume_format,
                                             Utils.handleVolumeLabel(
-                                                volume.volume,
+                                                CollectionEdition.displayVolumeNumber(volume, mangaState.collectionEdition),
                                                 volume.locale,
-                                                volume.isSpecialEdition
+                                                CollectionEdition.isEffectiveSpecial(volume, mangaState.collectionEdition)
                                             )
                                         ),
                                         selected = viewModel.selectedIds.value.contains(volume.id),

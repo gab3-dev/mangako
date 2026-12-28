@@ -740,6 +740,37 @@ class MangaCollectionViewModelTest {
     }
 
     @Test
+    fun `selected decimal edition drives counts, volume visibility and respects cover language`() = runTest(testDispatcher) {
+        val manga = createManga("1", "Alpha").copy(collectionEdition = "1", volumeCount = 40)
+        val mangaOwned = createMangaWithOwned("1", "Alpha", volumeCount = 40, volumeOwned = 2)
+            .copy(collectionEdition = "1")
+        val stdOwned = createVolume("std1", "1", 1f).copy(locale = "ja", owned = true)
+        val ed1Owned = createVolume("ed1-1", "1", 1.1f).copy(locale = "ja", owned = true, isSpecialEdition = true)
+        val ed1PtUnowned = createVolume("ed1-2", "1", 2.1f).copy(locale = "pt-br", owned = false, isSpecialEdition = true)
+        coEvery { repository.getMangaOnLibrary() } returns listOf(mangaOwned)
+        coEvery { repository.getLibraryMangaWithVolumes() } returns listOf(
+            MangaWithVolume(manga, listOf(stdOwned, ed1Owned, ed1PtUnowned)),
+        )
+
+        viewModel = MangaCollectionViewModel(repository, testDispatcher)
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel!!.mangaCollection.value.single().volumeCount)
+        assertEquals(1, viewModel!!.mangaCollection.value.single().volumeOwned)
+        assertEquals(listOf("ed1-1", "ed1-2"), viewModel!!.volumeGroups.value.single().volumes.map { it.id })
+
+        val localizedJa = localizeVolumeGroups(viewModel!!.volumeGroups.value, com.gabedev.mangako.data.local.CoverLanguage.JAPANESE)
+        assertEquals(listOf("ed1-1"), localizedJa.single().volumes.map { it.id })
+
+        val localizedPt = localizeVolumeGroups(viewModel!!.volumeGroups.value, com.gabedev.mangako.data.local.CoverLanguage.PORTUGUESE)
+        assertEquals(listOf("ed1-2"), localizedPt.single().volumes.map { it.id })
+
+        viewModel!!.toggleSpecialEditionsFilter()
+        assertEquals(listOf("1"), viewModel!!.mangaCollection.value.map { it.id })
+        assertEquals(listOf("ed1-1", "ed1-2", "std1"), viewModel!!.volumeGroups.value.single().volumes.map { it.id })
+    }
+
+    @Test
     fun `toggleVolumeOwned updates the collection owned count`() = runTest(testDispatcher) {
         val manga = createMangaWithOwned("1", "Alpha")
         val localManga = createManga("1", "Alpha")
